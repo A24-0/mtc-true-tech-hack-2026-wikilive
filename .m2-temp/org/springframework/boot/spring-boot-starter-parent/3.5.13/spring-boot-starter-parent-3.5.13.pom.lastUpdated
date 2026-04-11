@@ -1,0 +1,4 @@
+#NOTE: This is a Maven Resolver internal implementation file, its format can be changed without prior notice.
+#Sat Apr 11 16:44:52 MSK 2026
+@default-central-https\://repo.maven.apache.org/maven2/.lastUpdated=1775915092133
+https\://repo.maven.apache.org/maven2/.error=Could not transfer artifact org.springframework.boot\:spring-boot-starter-parent\:pom\:3.5.13 from/to central (https\://repo.maven.apache.org/maven2)\: C\:\\Users\\emtso\\OneDrive\\Desktop\\MTShack\\.m2-temp\\org\\springframework\\boot\\spring-boot-starter-parent\\3.5.13\\spring-boot-starter-parent-3.5.13.pom.17895570343196797402.tmp.15811597021371668120.tmp
