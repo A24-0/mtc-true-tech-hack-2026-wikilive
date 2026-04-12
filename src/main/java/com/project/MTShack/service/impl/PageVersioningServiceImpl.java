@@ -19,6 +19,7 @@ import com.project.MTShack.domain.repository.PageVersionRepository;
 import com.project.MTShack.exception.BadRequestException;
 import com.project.MTShack.exception.ResourceNotFoundException;
 import com.project.MTShack.service.ActorResolverService;
+import com.project.MTShack.service.NotificationService;
 import com.project.MTShack.service.PageVersioningService;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
@@ -43,6 +44,7 @@ public class PageVersioningServiceImpl implements PageVersioningService {
     private final PageTemplateRepository pageTemplateRepository;
     private final FileAssetRepository fileAssetRepository;
     private final ActorResolverService actorResolverService;
+    private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
 
@@ -53,6 +55,7 @@ public class PageVersioningServiceImpl implements PageVersioningService {
         PageTemplateRepository pageTemplateRepository,
         FileAssetRepository fileAssetRepository,
         ActorResolverService actorResolverService,
+        NotificationService notificationService,
         ObjectMapper objectMapper,
         EntityManager entityManager
     ) {
@@ -62,6 +65,7 @@ public class PageVersioningServiceImpl implements PageVersioningService {
         this.pageTemplateRepository = pageTemplateRepository;
         this.fileAssetRepository = fileAssetRepository;
         this.actorResolverService = actorResolverService;
+        this.notificationService = notificationService;
         this.objectMapper = objectMapper;
         this.entityManager = entityManager;
     }
@@ -113,6 +117,8 @@ public class PageVersioningServiceImpl implements PageVersioningService {
 
         JsonNode restoredSnapshot = buildSnapshot(page);
         PageVersion restoredVersion = persistVersion(page, actor, restoredSnapshot, restoredFromVersionId);
+
+        notificationService.notifyVersionRestored(pageId, actor.getId());
 
         return toResponse(restoredVersion);
     }

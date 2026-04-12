@@ -13,6 +13,7 @@ import com.project.MTShack.exception.BadRequestException;
 import com.project.MTShack.exception.ResourceNotFoundException;
 import com.project.MTShack.service.ActorResolverService;
 import com.project.MTShack.service.BlockService;
+import com.project.MTShack.service.NotificationService;
 import com.project.MTShack.service.PageService;
 import com.project.MTShack.service.PageVersioningService;
 import jakarta.transaction.Transactional;
@@ -31,19 +32,22 @@ public class PageServiceImpl implements PageService {
     private final ActorResolverService actorResolverService;
     private final BlockService blockService;
     private final PageVersioningService pageVersioningService;
+    private final NotificationService notificationService;
 
     public PageServiceImpl(
         PageRepository pageRepository,
         PageTemplateRepository pageTemplateRepository,
         ActorResolverService actorResolverService,
         BlockService blockService,
-        PageVersioningService pageVersioningService
+        PageVersioningService pageVersioningService,
+        NotificationService notificationService
     ) {
         this.pageRepository = pageRepository;
         this.pageTemplateRepository = pageTemplateRepository;
         this.actorResolverService = actorResolverService;
         this.blockService = blockService;
         this.pageVersioningService = pageVersioningService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -77,7 +81,9 @@ public class PageServiceImpl implements PageService {
         }
 
         Page savedPage = pageRepository.save(page);
-        pageVersioningService.createVersionIfChanged(savedPage.getId(), actor != null ? actor.getId() : null);
+        UUID actorIdForVersion = actor != null ? actor.getId() : null;
+        pageVersioningService.createVersionIfChanged(savedPage.getId(), actorIdForVersion);
+        notificationService.notifyPageUpdated(savedPage.getId(), actorIdForVersion);
         return toPageResponse(savedPage, blockService.listBlocksByPage(savedPage.getId()));
     }
 
@@ -105,7 +111,9 @@ public class PageServiceImpl implements PageService {
             ? blockService.listBlocksByPage(id)
             : blockService.upsertBlocksForAutosave(id, request.blocks(), actorId);
 
-        pageVersioningService.createVersionIfChanged(id, actor != null ? actor.getId() : null);
+        UUID actorIdForAutosave = actor != null ? actor.getId() : null;
+        pageVersioningService.createVersionIfChanged(id, actorIdForAutosave);
+        notificationService.notifyPageUpdated(id, actorIdForAutosave);
 
         return toPageResponse(page, blocks);
     }
