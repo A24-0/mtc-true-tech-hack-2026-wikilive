@@ -36,6 +36,43 @@ services:
       retries: 10
       start_period: 5s
 
+  minio:
+    image: minio/minio:latest
+    container_name: mtshack-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "--config-dir", "/tmp/.mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  elasticsearch:
+    image: elasticsearch:8.13.4
+    container_name: mtshack-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "${ELASTICSEARCH_PORT:-9200}:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
   app:
     build:
       context: .
@@ -46,6 +83,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-mtshack}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
@@ -55,6 +94,16 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: none
       APP_JWT_SECRET: ${APP_JWT_SECRET:-mtshack-local-dev-secret-please-change-me-2026}
       APP_JWT_ISSUER: ${APP_JWT_ISSUER:-mtshack-local}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-wikilive}
+      MWS_TABLES_BASE_URL: ${MWS_TABLES_BASE_URL:-https://tables.mws.ru}
+      MWS_TABLES_API_TOKEN: ${MWS_TABLES_API_TOKEN:-}
+      MWS_TABLES_TOKEN_HEADER: ${MWS_TABLES_TOKEN_HEADER:-xc-token}
+      AI_GATEWAY_BASE_URL: ${AI_GATEWAY_BASE_URL:-https://api.mws.ru/v1}
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-sk-ewgiaPC3A6pPDYHwR8siVA}
+      AI_GATEWAY_MODEL: ${AI_GATEWAY_MODEL:-gpt-4o}
     ports:
       - "${APP_PORT:-8080}:8080"
     restart: unless-stopped
@@ -62,3 +111,5 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  minio_data:
+  elasticsearch_data:

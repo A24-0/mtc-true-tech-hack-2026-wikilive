@@ -22,3 +22,24 @@ app:
       secret: ${APP_JWT_SECRET:mtshack-local-dev-secret-please-change-me-2026}
       issuer: ${APP_JWT_ISSUER:mtshack-local}
       expiration: ${APP_JWT_EXPIRATION:PT12H}
+
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:minioadmin}
+  bucket: ${MINIO_BUCKET:wikilive}
+
+mws:
+  tables:
+    base-url: ${MWS_TABLES_BASE_URL:https://tables.mws.ru}
+    api-token: ${MWS_TABLES_API_TOKEN:}
+    token-header: ${MWS_TABLES_TOKEN_HEADER:xc-token}
+    cache-ttl-seconds: ${MWS_TABLES_CACHE_TTL:30}
+    sync-rate-ms: ${MWS_TABLES_SYNC_RATE_MS:300000}
+
+ai:
+  gateway:
+    base-url: ${AI_GATEWAY_BASE_URL:https://api.mws.ru/v1}
+    api-key: ${AI_GATEWAY_API_KEY:sk-ewgiaPC3A6pPDYHwR8siVA}
+    model: ${AI_GATEWAY_MODEL:gpt-4o}
+    max-tokens: ${AI_GATEWAY_MAX_TOKENS:2048}

@@ -9,6 +9,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByEmailIgnoreCaseAndActiveTrue(String email);
+
     boolean existsByEmail(String email);
 
     Optional<User> findByIdAndActiveTrue(UUID id);
