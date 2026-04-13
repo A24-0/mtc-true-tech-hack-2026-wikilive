@@ -3,9 +3,12 @@ package com.project.MTShack.api.controller;
 import com.project.MTShack.api.dto.FileAssetResponse;
 import com.project.MTShack.service.ActorResolverService;
 import com.project.MTShack.service.FileStorageService;
-import java.net.URI;
+import java.io.InputStream;
 import java.util.UUID;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,11 +43,13 @@ public class FileController {
     }
 
     @GetMapping("/{fileId}/download")
-    public ResponseEntity<Void> download(@PathVariable UUID fileId) {
-        String presignedUrl = fileStorageService.generateDownloadUrl(fileId);
-        return ResponseEntity.status(HttpStatus.FOUND)
-            .location(URI.create(presignedUrl))
-            .build();
+    public ResponseEntity<InputStreamResource> download(@PathVariable UUID fileId) {
+        FileAssetResponse asset = fileStorageService.getAsset(fileId);
+        InputStream stream = fileStorageService.downloadStream(fileId);
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + asset.originalFilename() + "\"")
+            .contentType(MediaType.parseMediaType(asset.mimeType()))
+            .body(new InputStreamResource(stream));
     }
 
     @DeleteMapping("/{fileId}")

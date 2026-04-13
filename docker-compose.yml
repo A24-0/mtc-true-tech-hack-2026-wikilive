@@ -98,12 +98,13 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       MINIO_BUCKET: ${MINIO_BUCKET:-wikilive}
-      MWS_TABLES_BASE_URL: ${MWS_TABLES_BASE_URL:-https://tables.mws.ru}
+      MWS_TABLES_BASE_URL: ${MWS_TABLES_BASE_URL:-https://tables.mws.ru/fusion/v1}
       MWS_TABLES_API_TOKEN: ${MWS_TABLES_API_TOKEN:-}
-      MWS_TABLES_TOKEN_HEADER: ${MWS_TABLES_TOKEN_HEADER:-xc-token}
-      AI_GATEWAY_BASE_URL: ${AI_GATEWAY_BASE_URL:-https://api.mws.ru/v1}
+      MWS_TABLES_TOKEN_HEADER: ${MWS_TABLES_TOKEN_HEADER:-Authorization}
+      MWS_TABLES_TOKEN_PREFIX: ${MWS_TABLES_TOKEN_PREFIX:-Bearer}
+      AI_GATEWAY_BASE_URL: ${AI_GATEWAY_BASE_URL:-https://api.gpt.mws.ru/v1}
       AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-sk-ewgiaPC3A6pPDYHwR8siVA}
-      AI_GATEWAY_MODEL: ${AI_GATEWAY_MODEL:-gpt-4o}
+      AI_GATEWAY_MODEL: ${AI_GATEWAY_MODEL:-mws-gpt-alpha}
     ports:
       - "${APP_PORT:-8080}:8080"
     restart: unless-stopped

@@ -20,11 +20,6 @@ public class AiController {
         this.aiGatewayService = aiGatewayService;
     }
 
-    /**
-     * POST /api/ai/complete
-     * Принимает prompt, отправляет через MWS GPT, возвращает ответ.
-     * Токен MWS GPT никогда не покидает сервер.
-     */
     @PostMapping("/complete")
     public ResponseEntity<AiCompletionResponse> complete(@Valid @RequestBody AiCompletionRequest request) {
         return ResponseEntity.ok(aiGatewayService.complete(request));

@@ -31,15 +31,16 @@ minio:
 
 mws:
   tables:
-    base-url: ${MWS_TABLES_BASE_URL:https://tables.mws.ru}
+    base-url: ${MWS_TABLES_BASE_URL:https://tables.mws.ru/fusion/v1}
     api-token: ${MWS_TABLES_API_TOKEN:}
-    token-header: ${MWS_TABLES_TOKEN_HEADER:xc-token}
+    token-header: ${MWS_TABLES_TOKEN_HEADER:Authorization}
+    token-prefix: ${MWS_TABLES_TOKEN_PREFIX:Bearer}
     cache-ttl-seconds: ${MWS_TABLES_CACHE_TTL:30}
     sync-rate-ms: ${MWS_TABLES_SYNC_RATE_MS:300000}
 
 ai:
   gateway:
-    base-url: ${AI_GATEWAY_BASE_URL:https://api.mws.ru/v1}
-    api-key: ${AI_GATEWAY_API_KEY:sk-ewgiaPC3A6pPDYHwR8siVA}
-    model: ${AI_GATEWAY_MODEL:gpt-4o}
+    base-url: ${AI_GATEWAY_BASE_URL:https://api.gpt.mws.ru/v1}
+    api-key: ${AI_GATEWAY_API_KEY:}
+    model: ${AI_GATEWAY_MODEL:mws-gpt-alpha}
     max-tokens: ${AI_GATEWAY_MAX_TOKENS:2048}

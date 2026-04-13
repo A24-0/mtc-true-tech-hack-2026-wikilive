@@ -60,7 +60,7 @@ public class TablesProxyServiceImpl implements TablesProxyService {
             }
         }
 
-        JsonNode data = fetchFromMws("/api/v1/db/public/shared-view/" + tableId + "/rows", Map.of());
+        JsonNode data = fetchFromMws("/datasheets/" + tableId + "/records", Map.of());
         cacheTableData(tableId, data);
         updateLastSyncedAt(tableId);
         return data;
@@ -73,7 +73,7 @@ public class TablesProxyServiceImpl implements TablesProxyService {
 
     public void syncTableEmbed(String externalTableId) {
         try {
-            JsonNode data = fetchFromMws("/api/v1/db/public/shared-view/" + externalTableId + "/rows", Map.of());
+            JsonNode data = fetchFromMws("/datasheets/" + externalTableId + "/records", Map.of());
             cacheTableData(externalTableId, data);
             updateLastSyncedAt(externalTableId);
             log.debug("Synced table embed: {}", externalTableId);
@@ -90,9 +90,13 @@ public class TablesProxyServiceImpl implements TablesProxyService {
         queryParams.forEach(uriBuilder::queryParam);
 
         try {
+            String tokenValue = mwsTablesProperties.getTokenPrefix().isBlank()
+                ? mwsTablesProperties.getApiToken()
+                : mwsTablesProperties.getTokenPrefix() + " " + mwsTablesProperties.getApiToken();
+
             String response = webClient.get()
                 .uri(uriBuilder.toUriString())
-                .header(mwsTablesProperties.getTokenHeader(), mwsTablesProperties.getApiToken())
+                .header(mwsTablesProperties.getTokenHeader(), tokenValue)
                 .retrieve()
                 .bodyToMono(String.class)
                 .block();

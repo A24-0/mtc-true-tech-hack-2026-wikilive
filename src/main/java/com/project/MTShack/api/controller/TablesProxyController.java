@@ -23,10 +23,6 @@ public class TablesProxyController {
         this.tablesProxyService = tablesProxyService;
     }
 
-    /**
-     * Возвращает данные таблицы из Redis кэша (или загружает с MWS Tables при cache miss).
-     * ?live=true — принудительно обновляет кэш.
-     */
     @GetMapping("/{tableId}")
     public ResponseEntity<JsonNode> getTableData(
         @PathVariable String tableId,
@@ -35,18 +31,11 @@ public class TablesProxyController {
         return ResponseEntity.ok(tablesProxyService.getTableData(tableId, live));
     }
 
-    /**
-     * Принудительно обновляет кэш таблицы и возвращает свежие данные.
-     */
     @PostMapping("/{tableId}/refresh")
     public ResponseEntity<JsonNode> refreshTableData(@PathVariable String tableId) {
         return ResponseEntity.ok(tablesProxyService.getTableData(tableId, true));
     }
 
-    /**
-     * Универсальный проксирующий эндпоинт: пробрасывает произвольные GET запросы к MWS Tables API.
-     * Например: GET /api/proxy/tables/pass?path=/api/v1/tables&limit=25
-     */
     @GetMapping("/pass")
     public ResponseEntity<JsonNode> proxyPass(
         @RequestParam String path,

@@ -11,9 +11,10 @@ import org.springframework.stereotype.Component;
 @Setter
 public class MwsTablesProperties {
 
-    private String baseUrl = "https://tables.mws.ru";
+    private String baseUrl = "https://tables.mws.ru/fusion/v1";
     private String apiToken = "";
-    private String tokenHeader = "xc-token";
+    private String tokenHeader = "Authorization";
+    private String tokenPrefix = "Bearer";
     private int cacheTtlSeconds = 30;
     private long syncRateMs = 300_000;
 }

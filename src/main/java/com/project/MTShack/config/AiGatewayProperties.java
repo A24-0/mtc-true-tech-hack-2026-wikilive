@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 @Setter
 public class AiGatewayProperties {
 
-    private String baseUrl = "https://api.mws.ru/v1";
+    private String baseUrl = "https://api.gpt.mws.ru/v1";
     private String apiKey = "";
-    private String model = "gpt-4o";
+    private String model = "mws-gpt-alpha";
     private int maxTokens = 2048;
 }

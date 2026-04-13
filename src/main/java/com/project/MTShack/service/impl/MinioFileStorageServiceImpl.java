@@ -134,6 +134,22 @@ public class MinioFileStorageServiceImpl implements FileStorageService {
     }
 
     @Override
+    @Transactional(Transactional.TxType.SUPPORTS)
+    public InputStream downloadStream(UUID fileId) {
+        FileAsset asset = findAsset(fileId);
+        try {
+            return minioClient.getObject(
+                io.minio.GetObjectArgs.builder()
+                    .bucket(asset.getBucketName())
+                    .object(asset.getObjectKey())
+                    .build()
+            );
+        } catch (Exception e) {
+            throw new BadRequestException("Failed to download file: " + e.getMessage());
+        }
+    }
+
+    @Override
     public void delete(UUID fileId, UUID actorId) {
         User actor = actorResolverService.resolveRequiredActor(actorId);
         FileAsset asset = findAsset(fileId);
