@@ -149,6 +149,12 @@ body {
   border-radius: 8px;
 }
 
+.ProseMirror [data-resize-container][data-node='image']:hover [data-resize-wrapper] {
+  outline: 2px solid var(--color-red);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
 .ProseMirror img.editor-image[data-align='left'] {
   display: block;
   margin-right: auto;
@@ -198,6 +204,7 @@ body {
 }
 
 .ProseMirror [data-resize-container][data-node='image'].ProseMirror-selectednode [data-resize-handle],
+.ProseMirror [data-resize-container][data-node='image']:hover [data-resize-handle],
 .ProseMirror [data-resize-container][data-node='image'][data-resize-state='true'] [data-resize-handle] {
   opacity: 1;
   pointer-events: auto;
