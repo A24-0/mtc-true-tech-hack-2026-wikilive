@@ -170,17 +170,21 @@ body {
 /* Flex-контейнер не растягивает wrapper на всю ширину */
 .ProseMirror [data-resize-container][data-node='image'] {
   align-items: flex-start;
+  overflow: visible;
 }
 
 /* Ручки — только при выделении или во время перетаскивания (как в макете) */
 .ProseMirror [data-resize-wrapper] {
   display: inline-block;
   max-width: 100%;
+  overflow: visible;
 }
 
 .ProseMirror [data-resize-container][data-node='image'] [data-resize-handle] {
   z-index: 2;
   box-sizing: border-box;
+  width: 10px;
+  height: 10px;
   min-width: 10px;
   min-height: 10px;
   background: var(--color-red);
@@ -199,14 +203,25 @@ body {
   pointer-events: auto;
 }
 
-.ProseMirror [data-resize-handle][data-resize-handle='top-left'],
-.ProseMirror [data-resize-handle][data-resize-handle='bottom-right'] {
+/* Сдвигаем каждый угловой хэндл наружу на половину его размера */
+.ProseMirror [data-resize-handle][data-resize-handle='top-left'] {
   cursor: nwse-resize;
+  transform: translate(-50%, -50%);
 }
 
-.ProseMirror [data-resize-handle][data-resize-handle='top-right'],
+.ProseMirror [data-resize-handle][data-resize-handle='top-right'] {
+  cursor: nesw-resize;
+  transform: translate(50%, -50%);
+}
+
 .ProseMirror [data-resize-handle][data-resize-handle='bottom-left'] {
   cursor: nesw-resize;
+  transform: translate(-50%, 50%);
+}
+
+.ProseMirror [data-resize-handle][data-resize-handle='bottom-right'] {
+  cursor: nwse-resize;
+  transform: translate(50%, 50%);
 }
 
 .ProseMirror [data-resize-container][data-resize-state='true'] {
