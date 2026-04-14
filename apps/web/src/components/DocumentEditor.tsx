@@ -336,7 +336,7 @@ export function DocumentEditor({
       }),
       Placeholder.configure({
         placeholder:
-          "Пишите или «/» для блоков · ⇧⌘T таблица MWS · ⇧⌘P ссылка на страницу · ⌘/ вставить «/»",
+          'Начните вводить содержимое или нажмите / чтобы использовать команды',
         emptyEditorClass: 'is-editor-empty',
       }),
       Underline,
@@ -481,8 +481,8 @@ export function DocumentEditor({
   return (
     <div className="flex min-h-screen w-full flex-col bg-[var(--color-page-bg)]">
       <div className="relative flex min-h-0 min-w-0 flex-1 bg-[var(--color-page-bg)]">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--color-page-bg)] px-3 pb-0 pt-0 sm:px-5 md:px-8">
-          <div className="relative mx-auto flex min-h-screen w-full max-w-4xl min-w-0 flex-1 flex-col bg-[var(--color-canvas)]">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-page-bg)]">
+          <div className="w-full shrink-0 bg-[var(--color-canvas)]">
             <DocumentHeader
               title={pageTitle}
               description={pageDescription}
@@ -496,7 +496,7 @@ export function DocumentEditor({
                 pageDescriptionRef.current = d
                 queueAutosave()
               }}
-              className="border-0 bg-[var(--color-toolbar)] px-3 pb-4 pt-4 text-left sm:px-5 sm:pt-6 md:px-6 lg:px-8"
+              className="border-b border-[var(--color-toolbar-border)] bg-[var(--color-canvas)] px-3 pb-4 pt-4 text-left sm:px-5 sm:pt-6 md:px-6 lg:px-8"
             />
             <EditorToolbar
               editor={editor}
@@ -518,8 +518,11 @@ export function DocumentEditor({
                 setImageOpen(true)
               }}
             />
-            <div className="min-h-0 flex-1 border-t border-[var(--color-border-light)] px-3 pb-8 pt-4 text-left sm:px-5 sm:pb-10 sm:pt-5 md:px-6 lg:px-8">
-              <div className="flex w-full min-w-0 gap-2 lg:gap-3">
+          </div>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--color-page-bg)] px-3 pb-0 pt-0 sm:px-5 md:px-8">
+            <div className="relative mx-auto w-full max-w-4xl min-h-full min-w-0 bg-[var(--color-canvas)]">
+              <div className="min-h-0 flex-1 px-3 pb-8 pt-5 text-left sm:px-5 sm:pb-10 sm:pt-6 md:px-6 lg:px-8">
+                <div className="flex w-full min-w-0 gap-2 lg:gap-3">
                 <div className="group/block relative min-w-0 flex-1">
                   <button
                     type="button"
@@ -705,6 +708,7 @@ export function DocumentEditor({
                     )}
                   </div>
                 </aside>
+                </div>
               </div>
             </div>
           </div>

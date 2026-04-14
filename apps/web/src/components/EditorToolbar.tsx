@@ -102,7 +102,7 @@ export function EditorToolbar({
   const chain = () => editor.chain().focus()
 
   return (
-    <div className="flex w-full min-h-[44px] min-w-0 shrink-0 items-stretch border-t border-[var(--color-toolbar-border-top)] border-b border-[var(--color-toolbar-border)] bg-[var(--color-toolbar)] px-2 py-1.5 sm:px-4 md:px-5">
+    <div className="flex w-full min-h-[44px] min-w-0 shrink-0 items-stretch border-b border-[var(--color-toolbar-border)] bg-[var(--color-toolbar)] px-2 py-1.5 sm:px-4 md:px-5">
       <div className="flex shrink-0 items-center gap-0.5 pr-2 sm:pr-4">
         <Group>
           <ToolbarTooltip label="Отменить">
