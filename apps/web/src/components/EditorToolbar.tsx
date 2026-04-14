@@ -5,6 +5,7 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  Bot,
   ChevronDown,
   History,
   Image as ImageIcon,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react'
 import { commentsToolbarTooltip } from '../lib/commentUi'
 import { ToolbarTooltip } from './ToolbarTooltip'
+import type { PresenceUser } from '../hooks/useWikiPresence'
 
 function TbBtn({
   active,
@@ -63,17 +65,27 @@ function Gap() {
   return <div className="w-2 shrink-0" aria-hidden />
 }
 
+const AVATAR_COLORS = ['#3b82f6', '#7b61ff', '#10b981', '#f59e0b', '#ec4899', '#6366f1']
+
+function presenceColor(userId: string): string {
+  let h = 0
+  for (let i = 0; i < userId.length; i++) h = (h * 31 + userId.charCodeAt(i)) >>> 0
+  return AVATAR_COLORS[h % AVATAR_COLORS.length]
+}
+
 type Props = {
   editor: Editor | null
   onImage?: () => void
   commentsAnchorRef?: RefObject<HTMLDivElement | null>
   commentsActive?: boolean
   timeMachineActive?: boolean
-  /** Число комментариев (включая ответы); показывается рядом с кнопкой «Комментарии». */
+  aiActive?: boolean
   commentCount?: number
+  presenceUsers?: PresenceUser[]
   onToggleComments?: () => void
   onOpenCommentsMenu?: () => void
   onToggleTimeMachine?: () => void
+  onToggleAi?: () => void
 }
 
 export function EditorToolbar({
@@ -82,10 +94,13 @@ export function EditorToolbar({
   commentsAnchorRef,
   commentsActive,
   timeMachineActive,
+  aiActive,
   commentCount = 0,
+  presenceUsers = [],
   onToggleComments,
   onOpenCommentsMenu,
   onToggleTimeMachine,
+  onToggleAi,
 }: Props) {
   const textColor =
     useEditorState({
@@ -349,8 +364,54 @@ export function EditorToolbar({
           }`}
         >
           <History size={17} strokeWidth={1.75} className="shrink-0" />
-          <span className="whitespace-nowrap">Машина времени</span>
+          <span className="whitespace-nowrap">История</span>
         </button>
+
+        <ToolbarTooltip side="top" label="ИИ-ассистент">
+          <button
+            type="button"
+            onClick={onToggleAi}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold sm:px-2.5 ${
+              aiActive
+                ? 'bg-[#7b61ff] text-white'
+                : 'text-[#7b61ff] hover:bg-[var(--color-purple-hover-bg)]/60'
+            }`}
+          >
+            <Bot size={17} strokeWidth={1.75} className="shrink-0" />
+            <span className="hidden whitespace-nowrap sm:inline">ИИ</span>
+          </button>
+        </ToolbarTooltip>
+
+        {presenceUsers.length > 0 && (
+          <ToolbarTooltip
+            side="top"
+            label={`Онлайн: ${presenceUsers.map((u) => u.label).join(', ')}`}
+          >
+            <div className="flex items-center">
+              {presenceUsers.slice(0, 4).map((u, i) => (
+                <div
+                  key={u.userId}
+                  className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[11px] font-semibold text-white"
+                  style={{
+                    backgroundColor: presenceColor(u.userId),
+                    marginLeft: i === 0 ? 0 : -8,
+                    zIndex: 10 - i,
+                  }}
+                >
+                  {(u.label[0] ?? '?').toUpperCase()}
+                </div>
+              ))}
+              {presenceUsers.length > 4 && (
+                <div
+                  className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#e5e7eb] text-[10px] font-bold text-[#374151]"
+                  style={{ marginLeft: -8 }}
+                >
+                  +{presenceUsers.length - 4}
+                </div>
+              )}
+            </div>
+          </ToolbarTooltip>
+        )}
       </div>
     </div>
   )

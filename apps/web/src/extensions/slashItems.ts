@@ -23,14 +23,22 @@ export type SlashCommandItem = {
   run: (editor: Editor, range: Range) => void
 }
 
-function buildSlashItems(requestInsertImage?: () => void): SlashCommandItem[] {
+function buildSlashItems(
+  requestInsertImage?: () => void,
+  requestInsertMwsTable?: () => void,
+): SlashCommandItem[] {
   return [
     {
       title: 'Таблица MWS',
       keywords: ['таблица', 'mws', 'tables', 'datasheet', 'grid'],
       icon: Table2,
       run: (editor, range) => {
-        runInsertMwsTable(editor, range)
+        editor.chain().focus().deleteRange(range).run()
+        if (requestInsertMwsTable) {
+          requestInsertMwsTable()
+        } else {
+          runInsertMwsTable(editor, undefined)
+        }
       },
     },
     {
@@ -125,8 +133,12 @@ function buildSlashItems(requestInsertImage?: () => void): SlashCommandItem[] {
   ]
 }
 
-export function filterSlashItems(query: string, requestInsertImage?: () => void): SlashCommandItem[] {
-  const items = buildSlashItems(requestInsertImage)
+export function filterSlashItems(
+  query: string,
+  requestInsertImage?: () => void,
+  requestInsertMwsTable?: () => void,
+): SlashCommandItem[] {
+  const items = buildSlashItems(requestInsertImage, requestInsertMwsTable)
   const q = query.trim().toLowerCase()
   if (!q) return items
   return items.filter(

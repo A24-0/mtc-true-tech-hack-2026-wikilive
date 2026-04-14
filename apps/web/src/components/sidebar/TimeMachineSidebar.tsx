@@ -3,6 +3,7 @@ import type { VersionEntry } from '../../types/comment'
 
 type Props = {
   entries: VersionEntry[]
+  loading?: boolean
   onClose: () => void
   onSelect: (entry: VersionEntry) => void
   selectedId?: string | null
@@ -15,7 +16,7 @@ function avatarLetter(entry: VersionEntry): string {
   return (last?.[0] ?? '?').toUpperCase()
 }
 
-export function TimeMachineSidebar({ entries, onClose, onSelect, selectedId }: Props) {
+export function TimeMachineSidebar({ entries, loading, onClose, onSelect, selectedId }: Props) {
   return (
     <aside className="flex w-[min(320px,100%)] shrink-0 flex-col px-3 pb-3 pt-3">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e8e8ec] bg-[#f3f3f5] shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
@@ -31,6 +32,11 @@ export function TimeMachineSidebar({ entries, onClose, onSelect, selectedId }: P
           </button>
         </div>
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-3">
+          {loading ? (
+            <p className="px-3 py-4 text-[13px] text-[#6b7280]">Загрузка…</p>
+          ) : !loading && entries.length === 0 ? (
+            <p className="px-3 py-4 text-[13px] text-[#6b7280]">Нет сохранённых версий.</p>
+          ) : null}
           {entries.map((e) => {
             const active = e.id === selectedId
             const bg = e.avatarBg ?? '#2563eb'

@@ -293,6 +293,71 @@ export function mapCommentApiToSidebar(c: CommentApi): SidebarComment {
   }
 }
 
+export type PageVersionApi = {
+  id: string
+  pageId: string
+  versionNo: number
+  createdById: string
+  restoredFromVersionId: string | null
+  createdAt: string
+}
+
+export type PageRestoreApi = {
+  page: PageResponse
+  restoredFromVersionId: string
+  newVersionId: string
+  newVersionNo: number
+}
+
+export type AiCompleteResponse = {
+  content: string
+  model: string
+  totalTokens: number
+}
+
+export async function aiComplete(
+  token: string,
+  prompt: string,
+  systemPrompt?: string,
+): Promise<AiCompleteResponse> {
+  const res = await fetch('/api/ai/complete', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ prompt, systemPrompt: systemPrompt ?? null, maxTokens: 1024 }),
+  })
+  return parseJson<AiCompleteResponse>(res)
+}
+
+export async function listPageVersions(pageId: string): Promise<PageVersionApi[]> {
+  const res = await fetch(`/api/pages/${encodeURIComponent(pageId)}/versions`)
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(text || res.statusText || String(res.status))
+  }
+  const text = await res.text()
+  if (!text.trim()) return []
+  const data = JSON.parse(text) as unknown
+  return Array.isArray(data) ? (data as PageVersionApi[]) : []
+}
+
+export async function restorePageVersion(
+  token: string,
+  pageId: string,
+  versionId: string,
+): Promise<PageRestoreApi> {
+  const res = await fetch(
+    `/api/pages/${encodeURIComponent(pageId)}/versions/${encodeURIComponent(versionId)}/restore`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  )
+  return parseJson<PageRestoreApi>(res)
+}
+
 /** `live=true` — обход кэша Redis и запрос к MWS (как в TablesProxyController). */
 export async function getTableRecords(tableId: string, live: boolean): Promise<unknown> {
   const res = await fetch(

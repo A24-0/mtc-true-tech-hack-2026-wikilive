@@ -14,6 +14,8 @@ export { filterSlashItems, type SlashCommandItem } from './slashItems'
 export type SlashCommandsOptions = {
   /** После «/ Изображение» — открыть модалку вставки (URL или файл). */
   requestInsertImage?: () => void
+  /** После «/ Таблица MWS» — открыть модалку выбора таблицы. */
+  requestInsertMwsTable?: () => void
 }
 
 export const SlashCommands = Extension.create<SlashCommandsOptions>({
@@ -22,12 +24,14 @@ export const SlashCommands = Extension.create<SlashCommandsOptions>({
   addOptions() {
     return {
       requestInsertImage: undefined,
+      requestInsertMwsTable: undefined,
     }
   },
 
   addProseMirrorPlugins() {
     const editor = this.editor
     const requestInsertImage = this.options.requestInsertImage
+    const requestInsertMwsTable = this.options.requestInsertMwsTable
     let popup: Instance | null = null
     let component: ReactRenderer<SlashListHandle, SlashListProps> | null = null
     const ref: RefObject<SlashListHandle | null> = { current: null }
@@ -42,7 +46,7 @@ export const SlashCommands = Extension.create<SlashCommandsOptions>({
         command: ({ editor: ed, range, props: item }) => {
           item.run(ed, range)
         },
-        items: ({ query }) => filterSlashItems(query, requestInsertImage),
+        items: ({ query }) => filterSlashItems(query, requestInsertImage, requestInsertMwsTable),
         render: () => ({
           onStart: (props) => {
             component = new ReactRenderer(SlashCommandList, {

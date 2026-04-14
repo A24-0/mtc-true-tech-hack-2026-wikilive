@@ -29,11 +29,16 @@ import { useWikiPresence } from '../hooks/useWikiPresence'
 import {
   LS_ACTIVE_PAGE,
   createPageComment,
+  extractTiptapDocFromBlocks,
+  findBodyBlockId,
   listPageComments,
+  listPageVersions,
   mapCommentApiToSidebar,
+  restorePageVersion,
   type PageResponse,
+  type PageVersionApi,
 } from '../lib/wikiApi'
-import { historyModalComments, versionHistory } from '../data/mockComments'
+import { historyModalComments } from '../data/mockComments'
 import { commentsToolbarTooltip } from '../lib/commentUi'
 import { withVersionWatermark } from '../lib/versionPreview'
 import { MwsTableEmbed } from '../extensions/mwsTableEmbed'
@@ -52,8 +57,33 @@ import { LinkEditModal } from './modals/LinkEditModal'
 import { BacklinksSidebar } from './sidebar/BacklinksSidebar'
 import { CommentsSidebar, type CommentsSidebarState } from './sidebar/CommentsSidebar'
 import { TimeMachineSidebar, VersionPreviewBar } from './sidebar/TimeMachineSidebar'
+import { AiSidebar } from './sidebar/AiSidebar'
+import { InsertMwsTableModal, saveRecentTableId } from './modals/InsertMwsTableModal'
 import { ToolbarTooltip } from './ToolbarTooltip'
 import type { SidebarComment, VersionEntry } from '../types/comment'
+
+const VERSION_AVATAR_PALETTE = ['#3b82f6', '#7b61ff', '#10b981', '#f59e0b', '#ec4899', '#6366f1']
+
+function mapVersionApiToEntry(v: PageVersionApi): VersionEntry {
+  let h = 0
+  for (let i = 0; i < v.createdById.length; i++) h = (h * 31 + v.createdById.charCodeAt(i)) >>> 0
+  const avatarBg = VERSION_AVATAR_PALETTE[h % VERSION_AVATAR_PALETTE.length]
+  const label = v.restoredFromVersionId ? 'Восстановление' : 'Автосохранение'
+  const d = new Date(v.createdAt)
+  const timestamp = Number.isNaN(d.getTime())
+    ? v.createdAt
+    : new Intl.DateTimeFormat('ru-RU', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+      }).format(d)
+  return {
+    id: v.id,
+    label: `${label} #${v.versionNo}`,
+    timestamp,
+    author: v.createdById.slice(0, 8) + '…',
+    avatarBg,
+  }
+}
 
 function countCommentTree(nodes: readonly SidebarComment[]): number {
   let n = 0
@@ -72,7 +102,7 @@ export type DocumentEditorProps = {
   onBack?: () => void
 }
 
-type RightPanel = 'none' | 'comments' | 'timeMachine' | 'backlinks'
+type RightPanel = 'none' | 'comments' | 'timeMachine' | 'backlinks' | 'ai'
 
 const wikiBubbleTextKey = new PluginKey('wikiBubbleText')
 const wikiBubbleImageKey = new PluginKey('wikiBubbleImage')
@@ -135,6 +165,10 @@ export function DocumentEditor({
     right: number
   } | null>(null)
   const commentsMenuAnchorRef = useRef<HTMLDivElement>(null)
+  const [versions, setVersions] = useState<VersionEntry[]>([])
+  const [versionsLoading, setVersionsLoading] = useState(false)
+  const [mwsTableModalOpen, setMwsTableModalOpen] = useState(false)
+  const mwsTableInsertRef = useRef<((tableId: string) => void) | null>(null)
 
   const pageRef = useRef(page)
   const tokenRef = useRef(token)
@@ -183,6 +217,24 @@ export function DocumentEditor({
       void loadCommentsFromApi()
     }
   }, [rightPanel, loadCommentsFromApi])
+
+  const loadVersions = useCallback(async () => {
+    setVersionsLoading(true)
+    try {
+      const raw = await listPageVersions(page.id)
+      setVersions(raw.map(mapVersionApiToEntry))
+    } catch {
+      setVersions([])
+    } finally {
+      setVersionsLoading(false)
+    }
+  }, [page.id])
+
+  useEffect(() => {
+    if (rightPanel === 'timeMachine') {
+      void loadVersions()
+    }
+  }, [rightPanel, loadVersions])
 
   const handleAddTopLevelComment = useCallback(
     async (body: string) => {
@@ -298,12 +350,30 @@ export function DocumentEditor({
     setPreviewVersion(e)
   }, [])
 
-  const restoreVersionPreview = useCallback(() => {
-    docBeforePreviewRef.current = null
-    timeMachinePreviewActiveRef.current = false
-    setPreviewVersion(null)
-    queueAutosave()
-  }, [queueAutosave])
+  const restoreVersionPreview = useCallback(async () => {
+    if (!previewVersion) return
+    try {
+      const result = await restorePageVersion(tokenRef.current, pageRef.current.id, previewVersion.id)
+      const restoredDoc = extractTiptapDocFromBlocks(result.page.blocks ?? undefined)
+      const newBodyId = findBodyBlockId(result.page.blocks ?? undefined)
+      docBeforePreviewRef.current = null
+      timeMachinePreviewActiveRef.current = false
+      setPreviewVersion(null)
+      setPage(result.page)
+      pageRef.current = result.page
+      if (newBodyId) {
+        bodyBlockIdRef.current = newBodyId
+        localStorage.setItem(`wikilive:bodyBlockId:${result.page.id}`, newBodyId)
+      }
+      localStorage.removeItem(`wikilive:draft:${result.page.id}`)
+      if (editorRef.current && restoredDoc) {
+        editorRef.current.commands.setContent(restoredDoc as JSONContent)
+      }
+      void loadVersions()
+    } catch (err) {
+      console.warn('restore failed', err)
+    }
+  }, [previewVersion, loadVersions])
 
   useEffect(() => {
     if (previewVersion && rightPanel !== 'timeMachine') {
@@ -329,7 +399,7 @@ export function DocumentEditor({
     setImageOpen(true)
   }, [])
 
-  useWikiPresence(page.id, token)
+  const { users: presenceUsers } = useWikiPresence(page.id, token)
 
   const extensions = useMemo(
     () => [
@@ -372,8 +442,11 @@ export function DocumentEditor({
       }),
       SlashCommands.configure({
         requestInsertImage,
+        requestInsertMwsTable: () => setMwsTableModalOpen(true),
       }),
-      WikiEditorShortcuts,
+      WikiEditorShortcuts.configure({
+        requestInsertMwsTable: () => setMwsTableModalOpen(true),
+      }),
     ],
     [requestInsertImage],
   )
@@ -518,13 +591,18 @@ export function DocumentEditor({
               commentsAnchorRef={commentsMenuAnchorRef}
               commentsActive={rightPanel === 'comments'}
               timeMachineActive={rightPanel === 'timeMachine'}
+              aiActive={rightPanel === 'ai'}
               commentCount={totalCommentCount}
+              presenceUsers={presenceUsers}
               onToggleComments={() =>
                 setRightPanel((p) => (p === 'comments' ? 'none' : 'comments'))
               }
               onOpenCommentsMenu={toggleCommentsMenu}
               onToggleTimeMachine={() =>
                 setRightPanel((p) => (p === 'timeMachine' ? 'none' : 'timeMachine'))
+              }
+              onToggleAi={() =>
+                setRightPanel((p) => (p === 'ai' ? 'none' : 'ai'))
               }
               onImage={() => {
                 setImageMode('add')
@@ -731,7 +809,8 @@ export function DocumentEditor({
 
           {rightPanel === 'timeMachine' ? (
             <TimeMachineSidebar
-              entries={versionHistory}
+              entries={versions}
+              loading={versionsLoading}
               onClose={() => {
                 dismissVersionPreview()
                 setRightPanel('none')
@@ -764,7 +843,33 @@ export function DocumentEditor({
           {rightPanel === 'backlinks' ? (
             <BacklinksSidebar pageId={page.id} onClose={() => setRightPanel('none')} />
           ) : null}
+
+          {rightPanel === 'ai' ? (
+            <AiSidebar
+              token={token}
+              pageTitle={pageTitle}
+              pageText={editorRef.current?.getText() ?? ''}
+              onClose={() => setRightPanel('none')}
+            />
+          ) : null}
       </div>
+
+      <InsertMwsTableModal
+        open={mwsTableModalOpen}
+        onClose={() => setMwsTableModalOpen(false)}
+        onInsert={(tableId) => {
+          saveRecentTableId(tableId)
+          if (mwsTableInsertRef.current) {
+            mwsTableInsertRef.current(tableId)
+          } else {
+            editorRef.current
+              ?.chain()
+              .focus()
+              .insertContent({ type: 'mwsTableEmbed', attrs: { tableId } })
+              .run()
+          }
+        }}
+      />
 
       <CommentMenuDropdown
         open={commentsMenuOpen}
