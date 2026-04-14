@@ -1,0 +1,24 @@
+{
+  "name": "wikilive-monorepo",
+  "private": true,
+  "description": "WikiLive: React editor + Spring Boot API ([upstream](https://github.com/A24-0/mtc-true-tech-hack-2026-wikilive))",
+  "workspaces": ["apps/web"],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c magenta,cyan \"npm run dev:api\" \"npm run dev:web:wait\"",
+    "start": "npm run dev",
+    "dev:web": "npm run dev -w @wikilive/web",
+    "dev:web:wait": "wait-on -t 600000 http://127.0.0.1:8080/ && npm run dev -w @wikilive/web",
+    "dev:api": "docker compose --project-directory apps/api up",
+    "dev:api:build": "docker compose --project-directory apps/api up --build",
+    "stack:up": "docker compose --project-directory apps/api up -d",
+    "stack:up:build": "docker compose --project-directory apps/api up -d --build",
+    "stack:down": "docker compose --project-directory apps/api down",
+    "build": "npm run build -w @wikilive/web",
+    "lint": "npm run lint -w @wikilive/web",
+    "preview": "npm run preview -w @wikilive/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "wait-on": "^8.0.1"
+  }
+}
