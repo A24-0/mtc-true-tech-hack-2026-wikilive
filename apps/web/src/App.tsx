@@ -1,61 +1,188 @@
-import { useWikiWorkspace } from './hooks/useWikiWorkspace'
+import { useCallback, useEffect, useState } from 'react'
 import { DocumentEditor } from './components/DocumentEditor'
 import { LoadingPage } from './components/LoadingPage'
+import { AuthPage } from './components/AuthPage'
+import { PagesListPage } from './components/PagesListPage'
+import {
+  LS_AUTH_TOKEN,
+  LS_AUTH_USER,
+  LS_ACTIVE_PAGE,
+  extractTiptapDocFromBlocks,
+  findBodyBlockId,
+  getPage,
+  type AuthResponse,
+  type AuthUser,
+  type PageResponse,
+} from './lib/wikiApi'
 
-export default function App() {
-  const { boot, retry } = useWikiWorkspace()
+type AppScreen =
+  | { phase: 'loading' }
+  | { phase: 'auth' }
+  | { phase: 'pages'; token: string; user: AuthUser }
+  | {
+      phase: 'editor'
+      token: string
+      user: AuthUser
+      page: PageResponse
+      initialDoc: object
+      bodyBlockId: string | null
+    }
 
-  if (boot.phase === 'loading') {
-    return <LoadingPage />
+const EMPTY_DOC = { type: 'doc', content: [{ type: 'paragraph' }] }
+const LS_DRAFT = (pageId: string) => `wikilive:draft:${pageId}`
+const LS_BLOCK = (pageId: string) => `wikilive:bodyBlockId:${pageId}`
+
+function loadStoredAuth(): { token: string; user: AuthUser } | null {
+  try {
+    const token = localStorage.getItem(LS_AUTH_TOKEN)
+    const userRaw = localStorage.getItem(LS_AUTH_USER)
+    if (!token || !userRaw) return null
+    const user = JSON.parse(userRaw) as AuthUser
+    // Проверяем не истёк ли токен
+    if (user.expiresAt && new Date(user.expiresAt) < new Date()) {
+      localStorage.removeItem(LS_AUTH_TOKEN)
+      localStorage.removeItem(LS_AUTH_USER)
+      return null
+    }
+    return { token, user }
+  } catch {
+    return null
+  }
+}
+
+function saveAuth(res: AuthResponse) {
+  const user: AuthUser = {
+    userId: res.userId,
+    email: res.email,
+    displayName: res.displayName,
+    expiresAt: res.expiresAt,
+  }
+  localStorage.setItem(LS_AUTH_TOKEN, res.token)
+  localStorage.setItem(LS_AUTH_USER, JSON.stringify(user))
+  return user
+}
+
+function clearAuth() {
+  localStorage.removeItem(LS_AUTH_TOKEN)
+  localStorage.removeItem(LS_AUTH_USER)
+}
+
+async function loadPageForEditor(
+  token: string,
+  pageId: string,
+): Promise<{
+  page: PageResponse
+  initialDoc: object
+  bodyBlockId: string | null
+}> {
+  const page = await getPage(pageId)
+  const serverDoc = extractTiptapDocFromBlocks(page.blocks ?? undefined)
+  let bodyBlockId = findBodyBlockId(page.blocks ?? undefined)
+  if (bodyBlockId) localStorage.setItem(LS_BLOCK(page.id), bodyBlockId)
+  else bodyBlockId = localStorage.getItem(LS_BLOCK(page.id))
+
+  let initialDoc: object = serverDoc ?? EMPTY_DOC
+  const rawDraft = localStorage.getItem(LS_DRAFT(page.id))
+  if (rawDraft) {
+    try {
+      const draft = JSON.parse(rawDraft) as { doc?: object }
+      if (draft.doc && typeof draft.doc === 'object') initialDoc = draft.doc
+    } catch {
+      /* ignore */
+    }
   }
 
-  if (boot.phase === 'error') {
-    const isConnRefused =
-      boot.message.includes('ECONNREFUSED') || boot.message.includes('Failed to fetch')
+  return { page, initialDoc, bodyBlockId }
+}
+
+export default function App() {
+  const [screen, setScreen] = useState<AppScreen>({ phase: 'loading' })
+
+  useEffect(() => {
+    const auth = loadStoredAuth()
+    if (!auth) {
+      setScreen({ phase: 'auth' })
+      return
+    }
+
+    // Если есть сохранённая страница — сразу открыть редактор
+    const pageId = localStorage.getItem(LS_ACTIVE_PAGE)
+    if (pageId) {
+      loadPageForEditor(auth.token, pageId)
+        .then(({ page, initialDoc, bodyBlockId }) => {
+          setScreen({
+            phase: 'editor',
+            token: auth.token,
+            user: auth.user,
+            page,
+            initialDoc,
+            bodyBlockId,
+          })
+        })
+        .catch(() => {
+          // Страница недоступна — показать список
+          localStorage.removeItem(LS_ACTIVE_PAGE)
+          setScreen({ phase: 'pages', token: auth.token, user: auth.user })
+        })
+    } else {
+      setScreen({ phase: 'pages', token: auth.token, user: auth.user })
+    }
+  }, [])
+
+  const handleAuth = useCallback((res: AuthResponse) => {
+    const user = saveAuth(res)
+    setScreen({ phase: 'pages', token: res.token, user })
+  }, [])
+
+  const handleLogout = useCallback(() => {
+    clearAuth()
+    localStorage.removeItem(LS_ACTIVE_PAGE)
+    setScreen({ phase: 'auth' })
+  }, [])
+
+  const handleSelectPage = useCallback(
+    async (page: PageResponse, token: string, user: AuthUser) => {
+      setScreen({ phase: 'loading' })
+      try {
+        const { page: fullPage, initialDoc, bodyBlockId } = await loadPageForEditor(token, page.id)
+        setScreen({ phase: 'editor', token, user, page: fullPage, initialDoc, bodyBlockId })
+      } catch {
+        setScreen({ phase: 'pages', token, user })
+      }
+    },
+    [],
+  )
+
+  const handleBackToPages = useCallback((token: string, user: AuthUser) => {
+    localStorage.removeItem(LS_ACTIVE_PAGE)
+    setScreen({ phase: 'pages', token, user })
+  }, [])
+
+  if (screen.phase === 'loading') return <LoadingPage />
+
+  if (screen.phase === 'auth') return <AuthPage onAuth={handleAuth} />
+
+  if (screen.phase === 'pages') {
+    const { token, user } = screen
     return (
-      <div
-        className="flex w-full flex-col items-center justify-center gap-4 bg-[#f5f5f5] px-6 py-10 text-center"
-        style={{ minHeight: '100dvh' }}
-      >
-        <p className="max-w-lg text-[15px] leading-relaxed text-[#374151]">
-          {isConnRefused ? (
-            <>
-              Бэкенд на порту <strong className="font-semibold">8080</strong> не отвечает. Запустите из{' '}
-              <strong className="font-semibold">корня</strong> монорепо команду{' '}
-              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[13px]">npm run dev</code>
-              — она поднимает Docker (API) и ждёт порт, затем Vite. Первый запуск Docker может занять
-              несколько минут (скачивание образов).
-            </>
-          ) : (
-            <>Запрос к API завершился ошибкой. Проверьте логи контейнера API и настройки.</>
-          )}
-        </p>
-        <p className="max-w-lg text-[13px] text-[#6b7280]">
-          Если вы запускали только фронт (<code className="rounded bg-white px-1 py-0.5 font-mono text-[12px]">npm run dev</code> в{' '}
-          <code className="rounded bg-white px-1 py-0.5 font-mono text-[12px]">apps/web</code>), откройте второй терминал и выполните из корня:{' '}
-          <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[12px]">npm run dev:api</code>.
-        </p>
-        <pre className="max-h-40 max-w-full overflow-auto rounded-lg bg-white p-3 text-left text-xs text-red-700 shadow">
-          {boot.message}
-        </pre>
-        <button
-          type="button"
-          onClick={retry}
-          className="rounded-lg bg-[#111827] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95"
-        >
-          Повторить
-        </button>
-      </div>
+      <PagesListPage
+        token={token}
+        user={user}
+        onSelectPage={(page) => void handleSelectPage(page, token, user)}
+        onLogout={handleLogout}
+      />
     )
   }
 
+  const { token, user, page, initialDoc, bodyBlockId } = screen
   return (
     <div className="min-h-screen w-full bg-[var(--color-page-bg)]">
       <DocumentEditor
-        token={boot.token}
-        initialPage={boot.page}
-        initialDoc={boot.initialDoc}
-        initialBodyBlockId={boot.bodyBlockId}
+        token={token}
+        initialPage={page}
+        initialDoc={initialDoc}
+        initialBodyBlockId={bodyBlockId}
+        onBack={() => handleBackToPages(token, user)}
       />
     </div>
   )

@@ -3,6 +3,15 @@
 import type { SidebarComment } from '../types/comment'
 
 export const LS_ACTIVE_PAGE = 'wikilive:activePageId'
+export const LS_AUTH_TOKEN = 'wikilive:authToken'
+export const LS_AUTH_USER = 'wikilive:authUser'
+
+export type AuthUser = {
+  userId: string
+  email: string
+  displayName: string
+  expiresAt: string
+}
 
 /** Удаляет все ключи `wikilive:*` (черновики, активная страница, id блока). */
 export function clearWikiClientStorage(): void {
@@ -71,6 +80,53 @@ async function parseJson<T>(res: Response): Promise<T> {
     throw new Error(text || res.statusText || String(res.status))
   }
   return text ? (JSON.parse(text) as T) : ({} as T)
+}
+
+export async function login(email: string, password: string): Promise<AuthResponse> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  return parseJson<AuthResponse>(res)
+}
+
+export async function register(
+  email: string,
+  password: string,
+  displayName: string,
+): Promise<AuthResponse> {
+  const res = await fetch('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, displayName }),
+  })
+  return parseJson<AuthResponse>(res)
+}
+
+export type AuthResponse = {
+  tokenType: string
+  token: string
+  userId: string
+  email: string
+  displayName: string
+  expiresAt: string
+}
+
+export async function listPages(): Promise<PageResponse[]> {
+  const res = await fetch('/api/pages')
+  return parseJson<PageResponse[]>(res)
+}
+
+export async function deletePage(token: string, pageId: string): Promise<void> {
+  const res = await fetch(`/api/pages/${pageId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(text || res.statusText || String(res.status))
+  }
 }
 
 export async function fetchDemoToken(userId: string = DEMO_USER_ID): Promise<DemoTokenResponse> {

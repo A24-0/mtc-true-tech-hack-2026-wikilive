@@ -39,6 +39,11 @@ public class PageController {
         this.pageLinkService = pageLinkService;
     }
 
+    @GetMapping
+    public ResponseEntity<List<PageResponse>> listPages() {
+        return ResponseEntity.ok(pageService.listPages());
+    }
+
     @PostMapping
     public ResponseEntity<PageResponse> createPage(@Valid @RequestBody PageUpsertRequest request) {
         PageResponse response = pageService.createPage(request, null);

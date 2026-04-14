@@ -142,8 +142,8 @@ body {
   vertical-align: middle;
 }
 
-/* Красная рамка только у выбранного блока изображения (обёртка NodeView) */
-.ProseMirror [data-resize-container][data-node='image'].ProseMirror-selectednode {
+/* Красная рамка вокруг самого изображения (wrapper облегает img, а не весь flex-контейнер) */
+.ProseMirror [data-resize-container][data-node='image'].ProseMirror-selectednode [data-resize-wrapper] {
   outline: 2px solid var(--color-red);
   outline-offset: 2px;
   border-radius: 8px;
@@ -165,6 +165,11 @@ body {
   display: block;
   margin-left: auto;
   margin-right: 0;
+}
+
+/* Flex-контейнер не растягивает wrapper на всю ширину */
+.ProseMirror [data-resize-container][data-node='image'] {
+  align-items: flex-start;
 }
 
 /* Ручки — только при выделении или во время перетаскивания (как в макете) */

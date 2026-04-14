@@ -58,6 +58,15 @@ public class PageServiceImpl implements PageService {
     }
 
     @Override
+    @Transactional(Transactional.TxType.SUPPORTS)
+    public List<PageResponse> listPages() {
+        return pageRepository.findByParentPageIsNullOrderByCreatedAtAsc()
+            .stream()
+            .map(p -> toPageResponse(p, List.of()))
+            .toList();
+    }
+
+    @Override
     public PageResponse createPage(PageUpsertRequest request, UUID actorId) {
         User actor = actorResolverService.resolveRequiredActor(actorId);
 

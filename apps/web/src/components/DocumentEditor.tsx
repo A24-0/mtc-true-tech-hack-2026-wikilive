@@ -16,6 +16,7 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  ArrowLeft,
   Expand,
   GripVertical,
   Image as ImageLucide,
@@ -68,6 +69,7 @@ export type DocumentEditorProps = {
   initialPage: PageResponse
   initialDoc: object
   initialBodyBlockId: string | null
+  onBack?: () => void
 }
 
 type RightPanel = 'none' | 'comments' | 'timeMachine' | 'backlinks'
@@ -107,6 +109,7 @@ export function DocumentEditor({
   initialPage,
   initialDoc,
   initialBodyBlockId,
+  onBack,
 }: DocumentEditorProps) {
   const [page, setPage] = useState(initialPage)
   const [pageTitle, setPageTitle] = useState(initialPage.title)
@@ -483,6 +486,18 @@ export function DocumentEditor({
       <div className="relative flex min-h-0 min-w-0 flex-1 bg-[var(--color-page-bg)]">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-page-bg)]">
           <div className="w-full shrink-0 bg-[var(--color-canvas)]">
+            {onBack && (
+              <div className="flex items-center gap-2 border-b border-[var(--color-toolbar-border)] px-3 py-2 sm:px-5 md:px-6 lg:px-8">
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] text-[var(--color-text-muted)] hover:bg-[var(--color-toolbar-2)] hover:text-[var(--color-text)]"
+                >
+                  <ArrowLeft size={14} strokeWidth={2} />
+                  Все страницы
+                </button>
+              </div>
+            )}
             <DocumentHeader
               title={pageTitle}
               description={pageDescription}
