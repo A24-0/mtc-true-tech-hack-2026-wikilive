@@ -2,7 +2,6 @@ import { Extension } from '@tiptap/core'
 import { ReactRenderer } from '@tiptap/react'
 import Suggestion from '@tiptap/suggestion'
 import { PluginKey } from '@tiptap/pm/state'
-import type { RefObject } from 'react'
 import tippy, { type Instance } from 'tippy.js'
 import { SlashCommandList, type SlashListHandle, type SlashListProps } from './SlashCommandList'
 import { filterSlashItems, type SlashCommandItem } from './slashItems'
@@ -16,6 +15,8 @@ export type SlashCommandsOptions = {
   requestInsertImage?: () => void
   /** После «/ Таблица MWS» — открыть модалку выбора таблицы. */
   requestInsertMwsTable?: () => void
+  /** После «/ Ссылка на страницу» — открыть модалку выбора wiki-страницы. */
+  requestInsertWikiLink?: () => void
 }
 
 export const SlashCommands = Extension.create<SlashCommandsOptions>({
@@ -25,6 +26,7 @@ export const SlashCommands = Extension.create<SlashCommandsOptions>({
     return {
       requestInsertImage: undefined,
       requestInsertMwsTable: undefined,
+      requestInsertWikiLink: undefined,
     }
   },
 
@@ -32,9 +34,9 @@ export const SlashCommands = Extension.create<SlashCommandsOptions>({
     const editor = this.editor
     const requestInsertImage = this.options.requestInsertImage
     const requestInsertMwsTable = this.options.requestInsertMwsTable
+    const requestInsertWikiLink = this.options.requestInsertWikiLink
     let popup: Instance | null = null
     let component: ReactRenderer<SlashListHandle, SlashListProps> | null = null
-    const ref: RefObject<SlashListHandle | null> = { current: null }
 
     return [
       Suggestion<SlashCommandItem>({
@@ -42,18 +44,17 @@ export const SlashCommands = Extension.create<SlashCommandsOptions>({
         pluginKey: slashCommandsPluginKey,
         char: '/',
         allowSpaces: true,
-        allowToIncludeChar: true,
+        allowedPrefixes: null,
         command: ({ editor: ed, range, props: item }) => {
           item.run(ed, range)
         },
-        items: ({ query }) => filterSlashItems(query, requestInsertImage, requestInsertMwsTable),
+        items: ({ query }) => filterSlashItems(query, requestInsertImage, requestInsertMwsTable, requestInsertWikiLink),
         render: () => ({
           onStart: (props) => {
             component = new ReactRenderer(SlashCommandList, {
               props,
               editor: props.editor,
             })
-            ref.current = component.ref
             popup = tippy(document.body, {
               getReferenceClientRect: props.clientRect as () => DOMRect,
               appendTo: () => document.body,
@@ -75,14 +76,14 @@ export const SlashCommands = Extension.create<SlashCommandsOptions>({
               popup?.hide()
               return true
             }
-            return ref.current?.onKeyDown(props.event) ?? false
+            const handle = component?.ref as SlashListHandle | null
+            return handle?.onKeyDown(props.event) ?? false
           },
           onExit() {
             popup?.destroy()
             popup = null
             component?.destroy()
             component = null
-            ref.current = null
           },
         }),
       }),

@@ -37,8 +37,15 @@ export function InsertMwsTableModal({ open, onClose, onInsert }: Props) {
 
   if (!open) return null
 
+  const extractId = (raw: string): string => {
+    const trimmed = raw.trim()
+    // Вытащить dst... из полной ссылки tables.mws.ru/workbench/dstXXX/...
+    const m = trimmed.match(/\/(dst[A-Za-z0-9]+)/)
+    return m ? m[1] : trimmed
+  }
+
   const submit = () => {
-    const id = value.trim()
+    const id = extractId(value)
     if (!id) return
     saveRecentTableId(id)
     onInsert(id)

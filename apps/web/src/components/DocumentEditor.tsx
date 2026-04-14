@@ -53,12 +53,15 @@ import {
   CommentMenuDropdown,
 } from './modals/CommentHistoryModal'
 import { ImageModal } from './modals/ImageModal'
+import { GraphModal } from './modals/GraphModal'
+import { docToMarkdown, downloadMarkdown } from '../lib/docToMarkdown'
 import { LinkEditModal } from './modals/LinkEditModal'
 import { BacklinksSidebar } from './sidebar/BacklinksSidebar'
 import { CommentsSidebar, type CommentsSidebarState } from './sidebar/CommentsSidebar'
 import { TimeMachineSidebar, VersionPreviewBar } from './sidebar/TimeMachineSidebar'
 import { AiSidebar } from './sidebar/AiSidebar'
 import { InsertMwsTableModal, saveRecentTableId } from './modals/InsertMwsTableModal'
+import { InsertWikiLinkModal } from './modals/InsertWikiLinkModal'
 import { ToolbarTooltip } from './ToolbarTooltip'
 import type { SidebarComment, VersionEntry } from '../types/comment'
 
@@ -169,6 +172,9 @@ export function DocumentEditor({
   const [versionsLoading, setVersionsLoading] = useState(false)
   const [mwsTableModalOpen, setMwsTableModalOpen] = useState(false)
   const mwsTableInsertRef = useRef<((tableId: string) => void) | null>(null)
+  const [graphOpen, setGraphOpen] = useState(false)
+  const [wikiLinkModalOpen, setWikiLinkModalOpen] = useState(false)
+  const wikiLinkInsertRef = useRef<((page: import('../lib/wikiApi').PageResponse) => void) | null>(null)
 
   const pageRef = useRef(page)
   const tokenRef = useRef(token)
@@ -260,31 +266,40 @@ export function DocumentEditor({
     [loadCommentsFromApi, page.id, token],
   )
 
+  const runAutosaveNow = useCallback(async () => {
+    const ed = editorRef.current
+    if (!ed) return
+    const json = ed.getJSON() as object
+    persistLocalDraft(pageRef.current.id, json)
+    window.clearTimeout(autosaveTimerRef.current)
+    try {
+      const { page: next, bodyBlockId } = await pushAutosave(
+        tokenRef.current,
+        pageRef.current,
+        pageTitleRef.current,
+        pageDescriptionRef.current,
+        json,
+        bodyBlockIdRef.current,
+      )
+      setPage(next)
+      pageRef.current = next
+      setPageDescription(next.description ?? '')
+      if (bodyBlockId) bodyBlockIdRef.current = bodyBlockId
+    } catch (err) {
+      console.warn('autosave failed', err)
+    }
+  }, [])
+
   const queueAutosave = useCallback(() => {
     const ed = editorRef.current
     if (!ed) return
     const json = ed.getJSON() as object
     persistLocalDraft(pageRef.current.id, json)
     window.clearTimeout(autosaveTimerRef.current)
-    autosaveTimerRef.current = window.setTimeout(async () => {
-      try {
-        const { page: next, bodyBlockId } = await pushAutosave(
-          tokenRef.current,
-          pageRef.current,
-          pageTitleRef.current,
-          pageDescriptionRef.current,
-          json,
-          bodyBlockIdRef.current,
-        )
-        setPage(next)
-        pageRef.current = next
-        setPageDescription(next.description ?? '')
-        if (bodyBlockId) bodyBlockIdRef.current = bodyBlockId
-      } catch (err) {
-        console.warn('autosave failed', err)
-      }
+    autosaveTimerRef.current = window.setTimeout(() => {
+      void runAutosaveNow()
     }, 850)
-  }, [])
+  }, [runAutosaveNow])
 
   useEffect(
     () => () => {
@@ -416,6 +431,8 @@ export function DocumentEditor({
       Link.configure({
         openOnClick: false,
         HTMLAttributes: { class: 'text-[#007aff] underline' },
+        protocols: ['wikilive'],
+        validate: () => true,
       }),
       TextStyle,
       Color,
@@ -443,9 +460,11 @@ export function DocumentEditor({
       SlashCommands.configure({
         requestInsertImage,
         requestInsertMwsTable: () => setMwsTableModalOpen(true),
+        requestInsertWikiLink: () => setWikiLinkModalOpen(true),
       }),
       WikiEditorShortcuts.configure({
         requestInsertMwsTable: () => setMwsTableModalOpen(true),
+        requestInsertWikiLink: () => setWikiLinkModalOpen(true),
       }),
     ],
     [requestInsertImage],
@@ -463,12 +482,16 @@ export function DocumentEditor({
         click: (_view, event) => {
           const el = (event.target as HTMLElement | null)?.closest?.('a')
           const href = el?.getAttribute?.('href')
-          if (!href?.startsWith('wikilive://page/')) return false
-          const id = href.slice('wikilive://page/'.length).trim()
-          if (!id) return false
+          if (!href) return false
           event.preventDefault()
-          localStorage.setItem(LS_ACTIVE_PAGE, id)
-          window.location.reload()
+          if (href.startsWith('wikilive://page/')) {
+            const id = href.slice('wikilive://page/'.length).trim()
+            if (!id) return false
+            localStorage.setItem(LS_ACTIVE_PAGE, id)
+            window.location.reload()
+          } else {
+            window.open(href, el?.getAttribute('target') ?? '_blank', 'noopener,noreferrer')
+          }
           return true
         },
       },
@@ -494,7 +517,12 @@ export function DocumentEditor({
 
   const openLinkModal = () => {
     const href = (editor?.getAttributes('link').href as string | undefined) || ''
-    setLinkDraft({ url: href || 'Filled text', text: 'Filled text' })
+    const sel = editor?.state.selection
+    const selectedText =
+      sel && !sel.empty
+        ? editor.state.doc.textBetween(sel.from, sel.to, '')
+        : ''
+    setLinkDraft({ url: href, text: selectedText })
     setLinkOpen(true)
   }
 
@@ -511,6 +539,7 @@ export function DocumentEditor({
       editor.chain().focus().extendMarkRange('link').setLink(attrs).run()
     }
     setLinkOpen(false)
+    void runAutosaveNow()
   }
 
   const saveImage = useCallback(
@@ -604,6 +633,13 @@ export function DocumentEditor({
               onToggleAi={() =>
                 setRightPanel((p) => (p === 'ai' ? 'none' : 'ai'))
               }
+              onOpenGraph={() => setGraphOpen(true)}
+              onExportMd={() => {
+                const ed = editorRef.current
+                if (!ed) return
+                const md = docToMarkdown(ed.getJSON() as object)
+                downloadMarkdown(pageTitle || 'page', md)
+              }}
               onImage={() => {
                 setImageMode('add')
                 setImageModalInitialSrc('')
@@ -871,6 +907,20 @@ export function DocumentEditor({
         }}
       />
 
+      <InsertWikiLinkModal
+        open={wikiLinkModalOpen}
+        onClose={() => setWikiLinkModalOpen(false)}
+        onInsert={(page) => {
+          const href = `wikilive://page/${page.id}`
+          editorRef.current
+            ?.chain()
+            .focus()
+            .insertContent(`<a href="${href}">${page.title}</a>`)
+            .run()
+          void runAutosaveNow()
+        }}
+      />
+
       <CommentMenuDropdown
         open={commentsMenuOpen}
         position={commentsMenuPos}
@@ -907,6 +957,15 @@ export function DocumentEditor({
         }}
         onSave={saveImage}
       />
+
+      {graphOpen && (
+        <GraphModal
+          pageId={page.id}
+          pageTitle={pageTitle}
+          doc={editorRef.current ? (editorRef.current.getJSON() as object) : {}}
+          onClose={() => setGraphOpen(false)}
+        />
+      )}
 
       <AccessCommentsModal open={accessOpen} onClose={() => setAccessOpen(false)} />
 

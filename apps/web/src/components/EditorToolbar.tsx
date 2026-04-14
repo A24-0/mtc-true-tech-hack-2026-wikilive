@@ -7,12 +7,14 @@ import {
   AlignRight,
   Bot,
   ChevronDown,
+  Download,
   History,
   Image as ImageIcon,
   List,
   ListChecks,
   ListOrdered,
   MessageCircle,
+  Network,
   Quote,
   Redo2,
   Undo2,
@@ -86,6 +88,8 @@ type Props = {
   onOpenCommentsMenu?: () => void
   onToggleTimeMachine?: () => void
   onToggleAi?: () => void
+  onOpenGraph?: () => void
+  onExportMd?: () => void
 }
 
 export function EditorToolbar({
@@ -101,6 +105,8 @@ export function EditorToolbar({
   onOpenCommentsMenu,
   onToggleTimeMachine,
   onToggleAi,
+  onOpenGraph,
+  onExportMd,
 }: Props) {
   const textColor =
     useEditorState({
@@ -366,6 +372,28 @@ export function EditorToolbar({
           <History size={17} strokeWidth={1.75} className="shrink-0" />
           <span className="whitespace-nowrap">История</span>
         </button>
+
+        <ToolbarTooltip side="top" label="Граф связей">
+          <button
+            type="button"
+            onClick={onOpenGraph}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827] sm:px-2.5"
+          >
+            <Network size={17} strokeWidth={1.75} className="shrink-0" />
+            <span className="hidden whitespace-nowrap sm:inline">Граф</span>
+          </button>
+        </ToolbarTooltip>
+
+        <ToolbarTooltip side="top" label="Скачать как Markdown">
+          <button
+            type="button"
+            onClick={onExportMd}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827] sm:px-2.5"
+          >
+            <Download size={17} strokeWidth={1.75} className="shrink-0" />
+            <span className="hidden whitespace-nowrap sm:inline">.md</span>
+          </button>
+        </ToolbarTooltip>
 
         <ToolbarTooltip side="top" label="ИИ-ассистент">
           <button

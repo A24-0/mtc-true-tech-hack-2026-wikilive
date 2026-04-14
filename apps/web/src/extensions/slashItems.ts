@@ -26,6 +26,7 @@ export type SlashCommandItem = {
 function buildSlashItems(
   requestInsertImage?: () => void,
   requestInsertMwsTable?: () => void,
+  requestInsertWikiLink?: () => void,
 ): SlashCommandItem[] {
   return [
     {
@@ -46,7 +47,12 @@ function buildSlashItems(
       keywords: ['страница', 'page', 'wiki', 'вики'],
       icon: Link2,
       run: (editor, range) => {
-        runInsertWikiPageLink(editor, range)
+        editor.chain().focus().deleteRange(range).run()
+        if (requestInsertWikiLink) {
+          requestInsertWikiLink()
+        } else {
+          runInsertWikiPageLink(editor, range)
+        }
       },
     },
     {
@@ -137,8 +143,9 @@ export function filterSlashItems(
   query: string,
   requestInsertImage?: () => void,
   requestInsertMwsTable?: () => void,
+  requestInsertWikiLink?: () => void,
 ): SlashCommandItem[] {
-  const items = buildSlashItems(requestInsertImage, requestInsertMwsTable)
+  const items = buildSlashItems(requestInsertImage, requestInsertMwsTable, requestInsertWikiLink)
   const q = query.trim().toLowerCase()
   if (!q) return items
   return items.filter(
