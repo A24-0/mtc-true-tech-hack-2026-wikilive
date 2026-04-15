@@ -1,0 +1,12 @@
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+app:
+  security:
+    jwt:
+      secret: mtshack-test-secret-please-change-me-2026
+      issuer: mtshack-test
+      expiration: PT4H
